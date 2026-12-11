@@ -1,4 +1,3 @@
-
 name: Build Islamic Library APK
 
 on:
@@ -22,22 +21,31 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Android project
+      - name: Extract project
         run: |
           unzip -q IslamicLibraryAndroid_Project.zip -d project
-          echo "Project extracted"
-          ls -la project
+          echo "Project files:"
+          find project -maxdepth 4 -type f | head -100
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Build APK
-        working-directory: project
-        run: gradle assembleDebug
+      - name: Find project and build APK
+        run: |
+          ROOT=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)
+          if [ -z "$ROOT" ]; then
+            echo "ERROR: Gradle project settings file not found"
+            exit 1
+          fi
+          echo "Project root: $ROOT"
+          gradle -p "$ROOT" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Islamic-Library-APK
           path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
           
