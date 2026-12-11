@@ -33,16 +33,41 @@ jobs:
           gradle-version: '8.9'
 
           
-      - name: Fix Java Kotlin target mismatch
+      - name: Force Java compatibility to 17
         run: |
           FILE=$(find project -type f \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) -print -quit)
+
           if [ -z "$FILE" ]; then
             echo "App Gradle file not found"
             exit 1
           fi
-          echo "Updating $FILE"
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' "$FILE"
-          
+
+          echo "Updating Java target in: $FILE"
+
+          if [[ "$FILE" == *.kts ]]; then
+            cat >> "$FILE" <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF
+          else
+            cat >> "$FILE" <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+          fi
+
+          echo "Java compatibility updated to 17"
+
 
       - name: Find project and build APK
         run: |
